@@ -1,0 +1,42 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+!define DEVICONS https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/devicons
+!define DEVICONS2 https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/devicons2
+
+!include DEVICONS/python.puml
+
+!include DEVICONS/postgresql.puml
+!include <cloudinsight/kafka>
+
+
+
+title Архитектура социальной сети
+
+
+Person(user, "Пользователь")
+
+Container(frontend, "Фронтенд")
+
+Container(main_service, "Главный сервис", "python", "", "python")
+ContainerDb(main_service_DB, "Postgres", "Хранит учетные записи пользователей")
+
+Container(posts_and_comments_service, "Сервис постов и комментариев", "python", "", "python")
+ContainerDb(posts_and_comments_service_DB, "Postgres", "Хранит посты и комментарии")
+
+Container(statistics_service, "Сервис статистики для подсчета лайков и просмотров", "python", "", "python")
+ContainerDb(statistics_service_DB, "ClickHouse", "Хранит просмотры и лайки", "", "postgresql")
+
+ContainerQueue(kafka, "Kafka", "", "", "kafka")
+
+Rel(user, frontend, "Запросы")
+Rel(frontend, main_service, "Запросы", "REST API")
+Rel(main_service, main_service_DB, "Создание и изменение учетной записи")
+Rel(main_service, posts_and_comments_service, "Создание, просмотр и редактирование постов и комментариев", "gRPC")
+Rel(main_service, statistics_service, "Просмотр статистики", "gRPC")
+Rel(main_service, kafka, "Обновление статистики")
+Rel(kafka, statistics_service, "Обновление статистики")
+Rel(statistics_service, statistics_service_DB, "Хранение статистики")
+Rel(posts_and_comments_service, posts_and_comments_service_DB, "Хранение постов и комментариев")
+
+@enduml
