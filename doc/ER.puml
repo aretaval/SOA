@@ -1,0 +1,67 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Сущности социальной сети
+
+'skinparam linetype polyline
+
+System_Boundary(main_service, "Главный сервис") {
+    entity User {
+        *user_id : UUID4 <<generated>>
+        --
+        *login : varchar(256)
+        *password : string hashed (SHA3-512)
+        --
+        Можно изменить:
+        --
+        *first_name: varchar(256)
+        *last_name: varchar(256)
+        *birthday: date
+        *email: varchar(256)
+        *phone_number: varchar(64)
+    }
+}
+
+System_Boundary(comments_and_posts_service, "Сервис постов и комментариев") {
+    entity Post {
+        *post_id : UUID <<generated>>
+        --
+        *user_id : UUID <<FK>>
+        --
+        *post_title : varchar(512)
+        *post_body : text
+    }
+
+    entity Comment {
+        *comment_id : UUID <<generated>>
+        --
+        *user_id : UUID <<FK>>
+        --
+        *parent_id : UUID <<FK>>
+        *parent_type : literal(<<post>>|<<comment>>)
+        --
+        *comment_body : text
+    }
+}
+
+System_Boundary(statisticsBoundary, "Сервис статистики") {
+    entity View {
+        *user_id : UUID4 <<FK>>
+        *post_id : UUID4 <<FK>>
+    }
+    
+    entity Like {
+        *user_id : UUID <<FK>>
+        *post_id : UUID <<FK>>
+    }
+}
+
+User ||--o{ Post
+User ||--o{ Comment
+User ||--o{ Like
+User ||--o{ View
+
+Comment }o--|| Post
+View }o--|| Post
+Like }o--|| Post
+@enduml
