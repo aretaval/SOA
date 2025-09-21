@@ -1,0 +1,55 @@
+services:
+  user_service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "4000:4000"
+    environment:
+      - DB_URL=postgresql://postgres:postgres@user_service_db:5432/postgres
+      - POST_SERVICE_HOST=post-service
+      - POST_SERVICE_PORT=50051
+    depends_on:
+      - user_service_db
+      - post_service
+
+  user_service_db:
+    image: postgres:12
+    container_name: user-service-db
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=postgres
+    ports:
+      - "5433:5433"
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+
+  post_service:
+    build: ./post-service
+    container_name: post-service
+    ports:
+      - "50051:50051"
+    environment:
+      - MONGODB_URI=mongodb://admin:password@post_service_db:27017/
+    depends_on:
+      - post_service_db
+
+  post_service_db:
+    image: mongo:6.0
+    container_name: post-service-db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: post_service
+    ports:
+      - "27017:27017"
+    volumes:
+      - post_db_data:/data/db
+
+volumes:
+  post_db_data:
+  user_db_data:
+
+networks:
+  social-network:
+    driver: bridge

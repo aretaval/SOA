@@ -1,0 +1,1 @@
+python3 -m grpc_tools.protoc -I./proto --python_out=./src/grpc_generated --grpc_python_out=./src/grpc_generated proto/post_service.proto
