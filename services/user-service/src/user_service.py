@@ -44,7 +44,7 @@ def check_credentials(login, password):
     return check_password_hash(user.password_hash, password)
 
 def check_login(login):
-    # checking if this login is already in use
+    # checking if this login is available
     user = User.query.filter_by(login=login).first()
     return user is None
 
@@ -55,7 +55,6 @@ def generate_token():
     return secrets.token_urlsafe(32)
 
 def get_user_from_token(auth_token):
-    """Get user from authorization token"""
     if not auth_token:
         return None
     return User.query.filter_by(auth_token=auth_token).first()
@@ -205,25 +204,26 @@ def get_post_by_id(post_id):
             post_id=post_id,
             requester_id=str(user.id)
         )
-        
-        if response.state == 1:  # POST_NOT_FOUND
-            return make_response(jsonify({'message': 'Post not found'}), 404)
-        elif response.state == 2:  # ACCESS_DENIED
-            return make_response(jsonify({'message': 'Access denied'}), 403)
-        elif response.state == 3:  # SERVER_ERROR
-            return make_response(jsonify({'message': 'Server error'}), 500)
-        
-        return make_response(jsonify({
-            'post': {
-                'id': post_id,
+        if response.state == post_service_pb2.StateEnum.OK:
+            return make_response(jsonify({
+                'post': {
+                'post_id': post_id,
                 'author_id': response.post.author_id,
                 'title': response.post.post_title,
                 'content': response.post.post_content
-            }
-        }), 200)
+            }}), 200)
+
+        elif response.state == post_service_pb2.StateEnum.POST_NOT_FOUND:
+            return make_response(jsonify({'message': 'Post not found'}), 404)
+        elif response.state == post_service_pb2.StateEnum.ACCESS_DENIED:
+            return make_response(jsonify({'message': 'Access denied'}), 403)
+        elif response.state == post_service_pb2.StateEnum.SERVER_ERROR:
+            return make_response(jsonify({'message': 'Post server error'}), 500)
+        
+        return make_response(jsonify({'message': 'Unknown error'}), 500) 
         
     except Exception as e:
-        return make_response(jsonify({'message': 'Error fetching post'}), 500)
+        return make_response(jsonify({'message': 'User server error'}), 500)
 
 @app.route('/posts/<post_id>', methods=['PUT'])
 def update_post(post_id):
@@ -250,18 +250,18 @@ def update_post(post_id):
             title=title,
             content=content
         )
-        
-        if response.state == 1:  # POST_NOT_FOUND
+        if response.state == post_service_pb2.StateEnum.OK:
+            return make_response(jsonify({'message': 'Post updated successfully'}), 200)        
+        elif response.state == post_service_pb2.StateEnum.POST_NOT_FOUND:
             return make_response(jsonify({'message': 'Post not found'}), 404)
-        elif response.state == 2:  # ACCESS_DENIED
+        elif response.state == post_service_pb2.StateEnum.ACCESS_DENIED:
             return make_response(jsonify({'message': 'Access denied'}), 403)
-        elif response.state == 3:  # SERVER_ERROR
-            return make_response(jsonify({'message': 'Server error'}), 500)
+        elif response.state == post_service_pb2.StateEnum.SERVER_ERROR:
+            return make_response(jsonify({'message': 'Post server error'}), 500)
         
-        return make_response(jsonify({'message': 'Post updated successfully'}), 200)
-        
+        return make_response(jsonify({'message': 'Unknown error'}), 500) 
     except Exception as e:
-        return make_response(jsonify({'message': 'Error updating post'}), 500)
+        return make_response(jsonify({'message': 'User server error'}), 500)
 
 @app.route('/posts/<post_id>', methods=['DELETE'])
 def delete_post(post_id):
@@ -279,22 +279,23 @@ def delete_post(post_id):
             post_id=post_id,
             requester_id=str(user.id)
         )
-        
-        if response.state == 1:  # POST_NOT_FOUND
+
+        if response.state == post_service_pb2.StateEnum.OK:
+            return make_response(jsonify({'message': 'Post deleted successfully'}), 200)
+        if response.state == post_service_pb2.StateEnum.POST_NOT_FOUND:
             return make_response(jsonify({'message': 'Post not found'}), 404)
-        elif response.state == 2:  # ACCESS_DENIED
+        elif response.state == post_service_pb2.StateEnum.ACCESS_DENIED:
             return make_response(jsonify({'message': 'Access denied'}), 403)
-        elif response.state == 3:  # SERVER_ERROR
-            return make_response(jsonify({'message': 'Server error'}), 500)
+        elif response.state == post_service_pb2.StateEnum.SERVER_ERROR:
+            return make_response(jsonify({'message': 'Post erver error'}), 500)
         
-        return make_response(jsonify({'message': 'Post deleted successfully'}), 200)
-        
+        return make_response(jsonify({'message': 'Unknown error'}), 500) 
     except Exception as e:
-        return make_response(jsonify({'message': 'Error deleting post'}), 500)
+        return make_response(jsonify({'message': 'User server error'}), 500)
 
 @app.route('/posts', methods=['GET'])
 def get_all_posts():
-    """Get all posts with pagination"""
+
     auth_token = request.headers.get('Authorization')
     user = get_user_from_token(auth_token)
     
@@ -302,7 +303,6 @@ def get_all_posts():
         return make_response(jsonify({'message': 'Authorization required'}), 401)
     
     try:
-        # Get pagination parameters
         page = request.args.get('page', 1, type=int)
         limit = request.args.get('limit', 10, type=int)
         
@@ -315,16 +315,17 @@ def get_all_posts():
             limit=limit
         )
         
-        if response.state == 2:  # ACCESS_DENIED
+        if response.state == post_service_pb2.StateEnum.ACCESS_DENIED:
             return make_response(jsonify({'message': 'Access denied'}), 403)
-        elif response.state == 3:  # SERVER_ERROR
-            return make_response(jsonify({'message': 'Server error'}), 500)
-        
-        # Convert posts to JSON format
+        elif response.state == post_service_pb2.StateEnum.SERVER_ERROR:
+            return make_response(jsonify({'message': 'Post server error'}), 500)
+        elif response.state != post_service_pb2.StateEnum.OK:
+            return make_response(jsonify({'message': 'Unknown error'}), 500)
+
         posts_data = []
         for post in response.posts:
             posts_data.append({
-                'id': 'N/A',  # Post ID is not returned in the response
+                'post_id': post.post_id,
                 'author_id': post.author_id,
                 'title': post.post_title,
                 'content': post.post_content
@@ -350,12 +351,10 @@ def main():
     
     with app.app_context():
         try:
-            # db.drop_all()  # Only for development - comment out in production
             db.create_all()
             print("Database tables created successfully")
         except Exception as e:
             print(f"Error creating database tables: {e}")
-            # You might want to exit here if database setup fails
             # sys.exit(1)
     
     app.run(host='0.0.0.0', port=4000, debug=True)

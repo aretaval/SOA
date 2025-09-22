@@ -131,7 +131,6 @@ class PostServiceServicer(post_service_pb2_grpc.PostServiceServicer):
             elif state == State.SERVER_ERROR:
                 return post_service_pb2.GetAllPostsResponse(state=post_service_pb2.StateEnum.SERVER_ERROR)
             
-            # Convert posts to protobuf format
             post_protos = []
             for post in posts:
                 post_proto = post_service_pb2.Post(
@@ -142,7 +141,6 @@ class PostServiceServicer(post_service_pb2_grpc.PostServiceServicer):
                 )
                 post_protos.append(post_proto)
             
-            # Create pagination info
             pagination_info = post_service_pb2.PaginationInfo(
                 total_posts=total_posts,
                 total_pages=total_pages,
