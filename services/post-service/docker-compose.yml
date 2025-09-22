@@ -1,0 +1,26 @@
+services:
+  post-service:
+    build: .
+    container_name: post-service-local
+    ports:
+      - "50051:50051"
+    environment:
+      - MONGODB_URI=mongodb://admin:password@mongodb:27017/post_service
+    depends_on:
+      - mongodb
+
+  mongodb:
+    image: mongo:6.0
+    container_name: post-service-db-local
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: post_service
+    ports:
+      - "27017:27017"
+    volumes:
+      - post_db_data:/data/db
+
+volumes:
+  post_db_data: {}
+

@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package post_service;
+
+service PostService {
+  rpc CreatePost(CreatePostRequest) returns (CreatePostResponse);
+  rpc UpdatePost(UpdatePostRequest) returns (UpdatePostResponse);
+  rpc DeletePost(DeletePostRequest) returns (DeletePostResponse);
+  rpc GetPost(GetPostRequest) returns (GetPostResponse);
+  rpc GetAllPosts(GetAllPostsRequest) returns (GetAllPostsResponse);
+}
+
+message Post {
+  string post_id = 1; // ignore for create_post
+  string author_id = 2;
+  string post_title = 3;
+  string post_content = 4;
+}
+
+message CreatePostRequest {
+  Post post = 1;
+}
+
+message CreatePostResponse {
+  string post_id = 1;
+}
+
+enum StateEnum {
+  OK = 0;
+  POST_NOT_FOUND = 1;
+  ACCESS_DENIED = 2;
+  SERVER_ERROR = 3;
+}
+
+message UpdatePostRequest {
+  Post post = 1;
+}
+
+message UpdatePostResponse {
+  StateEnum state = 1;
+}
+
+message DeletePostRequest {
+  string post_id = 1;
+  string requester_id = 2;
+}
+
+message DeletePostResponse {
+  StateEnum state = 1;
+}
+
+message GetPostRequest {
+  string post_id = 1;
+  string requester_id = 2;
+}
+
+message GetPostResponse {
+  StateEnum state = 1;
+  Post post = 2;
+}
+
+message GetAllPostsRequest {
+  string author_id = 1;
+  string requester_id = 2;
+  int32 page = 3;
+  int32 limit = 4;
+}
+
+message PaginationInfo {
+  int32 total_posts = 1;
+  int32 total_pages = 2;
+  int32 current_page = 3;
+  bool has_next = 4;
+  bool has_prev = 5;
+  int32 limit = 6;
+}
+
+message GetAllPostsResponse {
+  repeated Post posts = 1;
+  PaginationInfo pagination = 2;
+  StateEnum state = 3;
+}

@@ -1,0 +1,38 @@
+services:
+  user_service:
+    build: .
+    container_name: user-service-local
+    image: dockerhub-flask_live_app:1.0.0
+    ports:
+      - "4000:4000"
+    environment:
+      - DB_URL=postgresql://postgres:postgres@user_service_db:5432/postgres
+      - POST_SERVICE_HOST=localhost
+      - POST_SERVICE_PORT=50051
+    depends_on:
+      - user_service_db
+    networks:
+      - social-network-net
+
+  user_service_db:
+    image: postgres:12
+    container_name: user-service-db-local
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=postgres
+    ports:
+      - "5433:5433"
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+    networks:
+      - social-network-net
+
+volumes:
+  user_db_data:
+    driver: local
+
+networks:
+  social-network-net:
+    driver: bridge
+  
