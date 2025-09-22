@@ -92,7 +92,6 @@ class PostServiceServicer(post_service_pb2_grpc.PostServiceServicer):
             elif state == State.SERVER_ERROR:
                 return post_service_pb2.GetPostResponse(state=post_service_pb2.StateEnum.SERVER_ERROR)
             
-            # Since get_post only returns state now, we need to fetch the post separately
             post = self.mongo_service.posts_collection.find_one({"_id": request.post_id})
             if not post:
                 return post_service_pb2.GetPostResponse(state=post_service_pb2.StateEnum.POST_NOT_FOUND)
